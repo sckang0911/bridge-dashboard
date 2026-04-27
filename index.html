@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bridge Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f6fa; color: #1a1a2e; display: flex; height: 100vh; overflow: hidden; }
+
+  .sidebar { width: 220px; min-width: 220px; background: #1a1a2e; color: #fff; display: flex; flex-direction: column; }
+  .logo { padding: 24px 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .logo-title { font-size: 18px; font-weight: 700; color: #fff; letter-spacing: 0.5px; }
+  .logo-sub { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+  .nav { flex: 1; padding: 12px 0; }
+  .nav-section { font-size: 10px; color: rgba(255,255,255,0.3); padding: 16px 20px 6px; letter-spacing: 1px; text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; cursor: pointer; font-size: 13.5px; color: rgba(255,255,255,0.6); border-left: 3px solid transparent; transition: all 0.15s; }
+  .nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
+  .nav-item.active { background: rgba(99,102,241,0.2); color: #fff; border-left-color: #6366f1; }
+  .nav-item .icon { width: 16px; text-align: center; font-size: 14px; }
+  .nav-badge { margin-left: auto; background: #ef4444; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 600; }
+  .user-area { padding: 14px 20px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: #6366f1; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .user-info { font-size: 12px; }
+  .user-name { color: #fff; font-weight: 500; }
+  .user-role { color: rgba(255,255,255,0.4); font-size: 11px; }
+
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 0 28px; height: 56px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .topbar-title { font-size: 15px; font-weight: 600; color: #1a1a2e; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; }
+  .btn-primary { background: #6366f1; color: #fff; }
+  .btn-primary:hover { background: #4f46e5; }
+  .btn-outline { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+  .content { flex: 1; overflow-y: auto; padding: 24px 28px; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: #fff; border-radius: 10px; padding: 18px 20px; border: 1px solid #e5e7eb; }
+  .stat-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 700; color: #1a1a2e; }
+  .stat-sub { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+  .stat-red .stat-value { color: #ef4444; }
+  .stat-yellow .stat-value { color: #f59e0b; }
+  .stat-green .stat-value { color: #10b981; }
+
+  .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .card { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; overflow: hidden; }
+  .card-header { padding: 14px 20px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 13px; font-weight: 600; color: #1a1a2e; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 16px; color: #6b7280; font-weight: 500; font-size: 11.5px; background: #f9fafb; border-bottom: 1px solid #f3f4f6; }
+  td { padding: 11px 16px; border-bottom: 1px solid #f9fafb; color: #374151; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafafe; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .badge-green { background: #d1fae5; color: #065f46; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+  .badge-yellow { background: #fef3c7; color: #92400e; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-gray { background: #f3f4f6; color: #6b7280; }
+  .badge-purple { background: #ede9fe; color: #5b21b6; }
+  .badge-teal { background: #ccfbf1; color: #065f46; }
+  .badge-orange { background: #ffedd5; color: #9a3412; }
+
+  .progress-bar { background: #f3f4f6; border-radius: 4px; height: 6px; overflow: hidden; min-width: 60px; }
+  .progress-fill { height: 100%; border-radius: 4px; background: #6366f1; }
+  .progress-fill.warn { background: #f59e0b; }
+  .progress-fill.danger { background: #ef4444; }
+  .progress-fill.done { background: #10b981; }
+
+  .section-header { font-size: 11px; color: #9ca3af; font-weight: 600; padding: 8px 16px; background: #f9fafb; letter-spacing: 0.5px; text-transform: uppercase; border-bottom: 1px solid #f3f4f6; border-top: 1px solid #f3f4f6; }
+
+  .filter-row { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .search-input { flex: 1; max-width: 280px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; outline: none; }
+  .search-input:focus { border-color: #6366f1; }
+  select.filter-select { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; background: #fff; color: #374151; outline: none; cursor: pointer; }
+
+  .pid-link { color: #6366f1; font-weight: 600; cursor: pointer; font-size: 12px; }
+  .pid-link:hover { text-decoration: underline; }
+
+  .decision-item { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; display: flex; gap: 12px; align-items: flex-start; }
+  .decision-item:last-child { border-bottom: none; }
+  .decision-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; margin-top: 5px; flex-shrink: 0; }
+  .decision-pid { font-size: 11px; color: #6366f1; font-weight: 600; }
+  .decision-q { font-size: 12.5px; color: #374151; margin-top: 2px; line-height: 1.4; }
+  .decision-meta { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+
+  .full-card { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; overflow: hidden; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.25); z-index: 99; display: none; }
+  .overlay.show { display: block; }
+  .detail-panel { position: fixed; right: 0; top: 0; bottom: 0; width: 500px; background: #fff; border-left: 1px solid #e5e7eb; z-index: 100; transform: translateX(100%); transition: transform 0.25s ease; display: flex; flex-direction: column; }
+  .detail-panel.open { transform: translateX(0); }
+  .detail-header { padding: 20px 24px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between; }
+  .detail-close { cursor: pointer; color: #9ca3af; font-size: 18px; padding: 4px 8px; border-radius: 4px; }
+  .detail-close:hover { background: #f3f4f6; }
+  .detail-body { padding: 20px 24px; overflow-y: auto; flex: 1; }
+  .detail-field { margin-bottom: 16px; }
+  .detail-label { font-size: 10.5px; color: #9ca3af; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; }
+  .detail-value { font-size: 13.5px; color: #1a1a2e; line-height: 1.6; }
+  .detail-box { background: #f9fafb; padding: 10px 12px; border-radius: 6px; font-size: 13px; line-height: 1.5; color: #374151; }
+  .detail-box.warn { background: #fef3c7; color: #92400e; }
+  .milestone-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .milestone-box { padding: 10px 12px; background: #f9fafb; border-radius: 6px; }
+  .milestone-pct { font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+  .milestone-plan { font-size: 11.5px; color: #6b7280; }
+  .milestone-actual { font-size: 11.5px; font-weight: 600; margin-top: 2px; }
+  .milestone-actual.ok { color: #10b981; }
+  .milestone-actual.late { color: #ef4444; }
+  .milestone-actual.pending { color: #9ca3af; }
+
+  .tab-row { display: flex; border-bottom: 1px solid #f3f4f6; margin-bottom: 16px; }
+  .tab { padding: 8px 16px; font-size: 12.5px; cursor: pointer; color: #6b7280; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: #6366f1; border-bottom-color: #6366f1; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-title">🌉 Bridge</div>
+    <div class="logo-sub">Product Dashboard</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">主要模組</div>
+    <div class="nav-item" onclick="showScreen('dashboard')"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showScreen('demand')"><span class="icon">📝</span> 需求池 <span class="nav-badge">5</span></div>
+    <div class="nav-item" onclick="showScreen('planning')"><span class="icon">📋</span> 規劃池</div>
+    <div class="nav-item" onclick="showScreen('dev')"><span class="icon">⚙️</span> 研發池</div>
+    <div class="nav-section">系統</div>
+    <div class="nav-item" onclick="showScreen('admin')"><span class="icon">🔧</span> 管理介面</div>
+  </nav>
+  <div class="user-area">
+    <div class="avatar">J</div>
+    <div class="user-info">
+      <div class="user-name">Jessy Kang</div>
+      <div class="user-role">PM · Admin</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <div class="topbar-actions" id="topbar-actions"></div>
+  </div>
+  <div class="content">
+
+    <!-- ══════════════ DASHBOARD ══════════════ -->
+    <div class="screen active" id="screen-dashboard">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">進行中項目</div>
+          <div class="stat-value">7</div>
+          <div class="stat-sub">橫跨 4 條產品線</div>
+        </div>
+        <div class="stat-card stat-red">
+          <div class="stat-label">延誤 / 風險</div>
+          <div class="stat-value">3</div>
+          <div class="stat-sub">P-002 🔴・P-005 🟡・P-006 🟡</div>
+        </div>
+        <div class="stat-card stat-yellow">
+          <div class="stat-label">待排程需求</div>
+          <div class="stat-value">5</div>
+          <div class="stat-sub">最久等待 52 天</div>
+        </div>
+        <div class="stat-card stat-green">
+          <div class="stat-label">本季已上線</div>
+          <div class="stat-value">3</div>
+          <div class="stat-sub">2 準時・1 小延</div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><div class="card-title">🎯 上線排程</div></div>
+            <div class="section-header">本週上線</div>
+            <table>
+              <tbody>
+                <tr>
+                  <td><span class="pid-link" onclick="openDetail('P-009')">P-009</span></td>
+                  <td>首頁公告 Banner v2</td>
+                  <td><span class="badge badge-blue">住宿-智齡</span></td>
+                  <td>Alice</td>
+                  <td style="white-space:nowrap">2026/05/12</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <div class="progress-bar"><div class="progress-fill done" style="width:95%"></div></div>
+                      <span style="font-size:11px;color:#6b7280">95%</span>
+                    </div>
+                  </td>
+                  <td><span class="badge badge-green">🟢 準時</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="section-header">下 2 週</div>
+            <table>
+              <tbody>
+                <tr>
+                  <td><span class="pid-link" onclick="openDetail('P-002')">P-002</span></td>
+                  <td>排班系統優化</td>
+                  <td><span class="badge badge-purple">日照-Jubo</span></td>
+                  <td>Eve</td>
+                  <td style="white-space:nowrap">2026/05/30</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <div class="progress-bar"><div class="progress-fill danger" style="width:92%"></div></div>
+                      <span style="font-size:11px;color:#6b7280">92%</span>
+                    </div>
+                  </td>
+                  <td><span class="badge badge-red">🔴 延誤 +15天</span></td>
+                </tr>
+                <tr>
+                  <td><span class="pid-link" onclick="openDetail('P-006')">P-006</span></td>
+                  <td>居服員行程規劃優化</td>
+                  <td><span class="badge badge-teal">居服-Jubo</span></td>
+                  <td>Carol</td>
+                  <td style="white-space:nowrap">2026/06/30</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <div class="progress-bar"><div class="progress-fill warn" style="width:70%"></div></div>
+                      <span style="font-size:11px;color:#6b7280">70%</span>
+                    </div>
+                  </td>
+                  <td><span class="badge badge-yellow">🟡 風險</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="section-header">下 4–8 週</div>
+            <table>
+              <tbody>
+                <tr>
+                  <td><span class="pid-link" onclick="openDetail('P-004')">P-004</span></td>
+                  <td>住民飲食記錄客製化</td>
+                  <td><span class="badge badge-blue">住宿-智齡</span></td>
+                  <td>Bob</td>
+                  <td style="white-space:nowrap">2026/07/15</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div>
+                      <span style="font-size:11px;color:#6b7280">40%</span>
+                    </div>
+                  </td>
+                  <td><span class="badge badge-green">🟢 正常</span></td>
+                </tr>
+                <tr>
+                  <td><span class="pid-link" onclick="openDetail('P-005')">P-005</span></td>
+                  <td>家屬 App 長者狀況查看</td>
+                  <td><span class="badge badge-purple">日照-Jubo</span></td>
+                  <td>Eve</td>
+                  <td style="white-space:nowrap">2026/08/30</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <div class="progress-bar"><div class="progress-fill warn" style="width:30%"></div></div>
+                      <span style="font-size:11px;color:#6b7280">30%</span>
+                    </div>
+                  </td>
+                  <td><span class="badge badge-yellow">🟡 風險</span></td>
+                </tr>
+                <tr>
+                  <td><span class="pid-link" onclick="openDetail('P-001')">P-001</span></td>
+                  <td>評鑑專區 v2</td>
+                  <td><span class="badge badge-blue">住宿-智齡</span></td>
+                  <td>Alice</td>
+                  <td style="white-space:nowrap">2026/09/30</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+                      <span style="font-size:11px;color:#6b7280">60%</span>
+                    </div>
+                  </td>
+                  <td><span class="badge badge-green">🟢 正常</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">✅ 已上線清單</div></div>
+            <table>
+              <thead><tr><th>P-ID</th><th>項目名稱</th><th>產品線</th><th>PM</th><th>上線日</th><th>計畫 vs 實際</th><th>對應需求</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><span class="pid-link">P-007</span></td>
+                  <td>護理記錄動態表單</td>
+                  <td><span class="badge badge-blue">住宿-智齡</span></td>
+                  <td>Bob</td>
+                  <td>2026/02/15</td>
+                  <td><span class="badge badge-green">準時</span></td>
+                  <td><span class="badge badge-gray">M-014</span></td>
+                </tr>
+                <tr>
+                  <td><span class="pid-link">P-008</span></td>
+                  <td>補助核銷報表</td>
+                  <td><span class="badge badge-purple">日照-Jubo</span></td>
+                  <td>Carol</td>
+                  <td>2026/03/01</td>
+                  <td><span class="badge badge-yellow">延 7 天</span></td>
+                  <td><span class="badge badge-gray">M-018</span></td>
+                </tr>
+                <tr>
+                  <td><span class="pid-link">P-009</span></td>
+                  <td>首頁公告 Banner v2</td>
+                  <td><span class="badge badge-blue">住宿-智齡</span></td>
+                  <td>Alice</td>
+                  <td>2026/05/12</td>
+                  <td><span class="badge badge-green">準時</span></td>
+                  <td><span class="badge badge-gray">M-022</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header">
+              <div class="card-title">🔔 決策待辦</div>
+              <span class="badge badge-red">3</span>
+            </div>
+            <div class="decision-item">
+              <div class="decision-dot" style="background:#ef4444"></div>
+              <div>
+                <div class="decision-pid">P-002 · Eve · 🔴 延誤</div>
+                <div class="decision-q">是否延後上線或先放寬 edge case 限制？</div>
+                <div class="decision-meta">2026/04/13 提出 · 待回覆 11 天</div>
+              </div>
+            </div>
+            <div class="decision-item">
+              <div class="decision-dot"></div>
+              <div>
+                <div class="decision-pid">P-005 · Eve · 🟡 風險</div>
+                <div class="decision-q">家屬 App 需增加 iOS 工程師，是否批准人力？</div>
+                <div class="decision-meta">2026/04/15 提出 · 待回覆 9 天</div>
+              </div>
+            </div>
+            <div class="decision-item">
+              <div class="decision-dot"></div>
+              <div>
+                <div class="decision-pid">P-006 · Carol · 🟡 風險</div>
+                <div class="decision-q">地圖 API 費用超預算，是否調整規格？</div>
+                <div class="decision-meta">2026/04/20 提出 · 待回覆 4 天</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⏳ 待排程需求</div>
+              <span class="badge badge-yellow">5</span>
+            </div>
+            <table>
+              <thead><tr><th>M-ID</th><th>需求</th><th>優先級</th><th>等待</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><span class="pid-link">M-010</span></td>
+                  <td>補助核銷自動計算</td>
+                  <td><span class="badge badge-red">P1-高</span></td>
+                  <td style="color:#ef4444;font-weight:600">52天</td>
+                </tr>
+                <tr>
+                  <td><span class="pid-link">M-005</span></td>
+                  <td>護理評鑑表單客製化</td>
+                  <td><span class="badge badge-red">P1-高</span></td>
+                  <td style="color:#ef4444;font-weight:600">44天</td>
+                </tr>
+                <tr>
+                  <td><span class="pid-link">M-011</span></td>
+                  <td>藥物管理提醒功能</td>
+                  <td><span class="badge badge-yellow">P2-中</span></td>
+                  <td>38天</td>
+                </tr>
+                <tr>
+                  <td><span class="pid-link">M-008</span></td>
+                  <td>長者出入記錄 App</td>
+                  <td><span class="badge badge-red">P1-高</span></td>
+                  <td style="color:#f59e0b;font-weight:600">36天</td>
+                </tr>
+                <tr>
+                  <td><span class="pid-link">M-006</span></td>
+                  <td>交班記錄電子化</td>
+                  <td><span class="badge badge-yellow">P2-中</span></td>
+                  <td>41天</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ 需求池 ══════════════ -->
+    <div class="screen" id="screen-demand">
+      <div class="filter-row">
+        <input class="search-input" placeholder="搜尋需求標題、客戶..." />
+        <select class="filter-select"><option>所有產品線</option><option>住宿-智齡</option><option>日照-Jubo</option><option>居服-Jubo</option><option>i照護</option></select>
+        <select class="filter-select"><option>所有優先級</option><option>P0-急</option><option>P1-高</option><option>P2-中</option><option>P3-低</option></select>
+        <select class="filter-select"><option>所有狀態</option><option>填寫中</option><option>已提交</option></select>
+        <select class="filter-select"><option>排程狀態：全部</option><option>已排入規劃池</option><option>待排程</option></select>
+      </div>
+      <div class="full-card">
+        <table>
+          <thead><tr><th>M-ID</th><th>提交日</th><th>提出人</th><th>客戶</th><th>產品線</th><th>需求標題</th><th>優先級</th><th>提交狀態</th><th>對應P-ID</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="pid-link" onclick="openDemandDetail('M-001')">M-001</span></td>
+              <td style="white-space:nowrap">2026/03/02</td><td>王小明</td><td>長庚醫院</td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>評鑑專區增加電子館區</td>
+              <td><span class="badge badge-red">P1-高</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span class="pid-link" onclick="openDetail('P-001')">P-001</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">M-002</span></td>
+              <td style="white-space:nowrap">2026/03/05</td><td>陳大華</td><td>北榮</td>
+              <td><span class="badge badge-purple">日照-Jubo</span></td>
+              <td>排班系統不好用</td>
+              <td><span class="badge badge-red">P1-高</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span class="pid-link" onclick="openDetail('P-002')">P-002</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">M-003</span></td>
+              <td style="white-space:nowrap">2026/03/07</td><td>林美麗</td><td>慈濟</td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>評鑑資料電子化（按機構分類）</td>
+              <td><span class="badge badge-red">P1-高</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span class="pid-link" onclick="openDetail('P-001')">P-001</span> <span style="font-size:10px;color:#9ca3af">(合併)</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">M-004</span></td>
+              <td style="white-space:nowrap">2026/03/10</td><td>張志偉</td><td>馬偕醫院</td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>住民飲食記錄客製化欄位</td>
+              <td><span class="badge badge-yellow">P2-中</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span class="pid-link" onclick="openDetail('P-004')">P-004</span></td>
+            </tr>
+            <tr style="background:#fffbf0">
+              <td><span class="pid-link">M-005</span></td>
+              <td style="white-space:nowrap">2026/03/12</td><td>黃怡君</td><td>台大醫院</td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>護理評鑑表單客製化</td>
+              <td><span class="badge badge-red">P1-高</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span style="color:#f59e0b;font-size:12px">⏳ 待排程 44天</span></td>
+            </tr>
+            <tr style="background:#fffbf0">
+              <td><span class="pid-link">M-006</span></td>
+              <td style="white-space:nowrap">2026/03/15</td><td>周建志</td><td>成大醫院</td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>交班記錄電子化</td>
+              <td><span class="badge badge-yellow">P2-中</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span style="color:#f59e0b;font-size:12px">⏳ 待排程 41天</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">M-007</span></td>
+              <td style="white-space:nowrap">2026/03/18</td><td>吳雅婷</td><td>新光醫院</td>
+              <td><span class="badge badge-purple">日照-Jubo</span></td>
+              <td>家屬 App 查看長者即時狀況</td>
+              <td><span class="badge badge-red">P1-高</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span class="pid-link" onclick="openDetail('P-005')">P-005</span></td>
+            </tr>
+            <tr style="background:#fffbf0">
+              <td><span class="pid-link">M-008</span></td>
+              <td style="white-space:nowrap">2026/03/20</td><td>劉芸芸</td><td>長庚三越</td>
+              <td><span class="badge badge-purple">日照-Jubo</span></td>
+              <td>長者出入記錄 App</td>
+              <td><span class="badge badge-red">P1-高</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span style="color:#f59e0b;font-size:12px">⏳ 待排程 36天</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">M-009</span></td>
+              <td style="white-space:nowrap">2026/03/22</td><td>蔡明宏</td><td>彰化基督教</td>
+              <td><span class="badge badge-teal">居服-Jubo</span></td>
+              <td>居服員行程規劃智能排程</td>
+              <td><span class="badge badge-yellow">P2-中</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span class="pid-link" onclick="openDetail('P-006')">P-006</span></td>
+            </tr>
+            <tr style="background:#fffbf0">
+              <td><span class="pid-link">M-010</span></td>
+              <td style="white-space:nowrap">2026/03/03</td><td>何雅雯</td><td>亞東醫院</td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>補助核銷金額自動試算</td>
+              <td><span class="badge badge-red">P1-高</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span style="color:#ef4444;font-size:12px">⏳ 待排程 52天</span></td>
+            </tr>
+            <tr style="background:#fffbf0">
+              <td><span class="pid-link">M-011</span></td>
+              <td style="white-space:nowrap">2026/03/17</td><td>林子翔</td><td>振興醫院</td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>藥物管理提醒與紀錄功能</td>
+              <td><span class="badge badge-yellow">P2-中</span></td>
+              <td><span class="badge badge-green">已提交</span></td>
+              <td><span style="color:#f59e0b;font-size:12px">⏳ 待排程 38天</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">M-012</span></td>
+              <td style="white-space:nowrap">2026/04/01</td><td>王小明</td><td>長庚（全院）</td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>多院區資料整合與切換</td>
+              <td><span class="badge badge-red" style="background:#fecaca;color:#7f1d1d">P0-急</span></td>
+              <td><span class="badge badge-gray">填寫中</span></td>
+              <td><span style="color:#9ca3af;font-size:12px">—</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════ 規劃池 ══════════════ -->
+    <div class="screen" id="screen-planning">
+      <div class="filter-row">
+        <input class="search-input" placeholder="搜尋項目名稱..." />
+        <select class="filter-select"><option>所有產品線</option><option>住宿-智齡</option><option>日照-Jubo</option><option>居服-Jubo</option></select>
+        <select class="filter-select"><option>所有狀態</option><option>進行中</option><option>已完成</option><option>新需求</option><option>已拒絕</option></select>
+        <select class="filter-select"><option>所有風險</option><option>🟢 正常</option><option>🟡 風險</option><option>🔴 延誤</option><option>✅ 完成</option></select>
+        <select class="filter-select"><option>所有 PM</option><option>Alice</option><option>Eve</option><option>Bob</option><option>Carol</option></select>
+      </div>
+      <div class="full-card">
+        <table>
+          <thead><tr><th>P-ID</th><th>對應需求</th><th>產品線</th><th>項目名稱</th><th>PM</th><th>完成%</th><th>預計上線</th><th>風險</th><th>狀態</th><th>給市場的回覆</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="pid-link" onclick="openDetail('P-001')">P-001</span></td>
+              <td><span class="badge badge-gray">M-001</span> <span class="badge badge-gray">M-003</span></td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>評鑑專區 v2</td><td>Alice</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div><span style="font-size:11px;color:#6b7280">60%</span></div></td>
+              <td style="white-space:nowrap">2026/09/30</td>
+              <td><span class="badge badge-green">🟢 正常</span></td>
+              <td><span class="badge badge-blue">進行中</span></td>
+              <td style="font-size:12px;color:#6b7280;max-width:180px">評鑑專區電子化進行中，預計 9 月上線</td>
+            </tr>
+            <tr>
+              <td><span class="pid-link" onclick="openDetail('P-002')">P-002</span></td>
+              <td><span class="badge badge-gray">M-002</span></td>
+              <td><span class="badge badge-purple">日照-Jubo</span></td>
+              <td>排班系統優化</td><td>Eve</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar"><div class="progress-fill danger" style="width:92%"></div></div><span style="font-size:11px;color:#6b7280">92%</span></div></td>
+              <td style="white-space:nowrap;color:#ef4444;font-weight:600">2026/05/30</td>
+              <td><span class="badge badge-red">🔴 延誤</span></td>
+              <td><span class="badge badge-blue">進行中</span></td>
+              <td style="font-size:12px;color:#6b7280;max-width:180px">預計 5/30 上線，UAT 修正中</td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">P-003</span></td>
+              <td><span style="color:#9ca3af;font-size:12px">—</span></td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>身障住宿需求評估</td><td><span style="color:#9ca3af">未指派</span></td>
+              <td><span style="color:#9ca3af;font-size:12px">—</span></td>
+              <td><span style="color:#9ca3af">—</span></td>
+              <td><span class="badge badge-yellow">🟡 待排程</span></td>
+              <td><span class="badge badge-gray">新需求</span></td>
+              <td style="font-size:12px;color:#9ca3af;max-width:180px">PM 評估中</td>
+            </tr>
+            <tr>
+              <td><span class="pid-link" onclick="openDetail('P-004')">P-004</span></td>
+              <td><span class="badge badge-gray">M-004</span></td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>住民飲食記錄客製化</td><td>Bob</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div><span style="font-size:11px;color:#6b7280">40%</span></div></td>
+              <td style="white-space:nowrap">2026/07/15</td>
+              <td><span class="badge badge-green">🟢 正常</span></td>
+              <td><span class="badge badge-blue">進行中</span></td>
+              <td style="font-size:12px;color:#6b7280;max-width:180px">7 月中上線，進度正常</td>
+            </tr>
+            <tr>
+              <td><span class="pid-link" onclick="openDetail('P-005')">P-005</span></td>
+              <td><span class="badge badge-gray">M-007</span></td>
+              <td><span class="badge badge-purple">日照-Jubo</span></td>
+              <td>家屬 App 長者狀況查看</td><td>Eve</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar"><div class="progress-fill warn" style="width:30%"></div></div><span style="font-size:11px;color:#6b7280">30%</span></div></td>
+              <td style="white-space:nowrap">2026/08/30</td>
+              <td><span class="badge badge-yellow">🟡 風險</span></td>
+              <td><span class="badge badge-blue">進行中</span></td>
+              <td style="font-size:12px;color:#6b7280;max-width:180px">家屬 App 開發中，8 月底預計上線</td>
+            </tr>
+            <tr>
+              <td><span class="pid-link" onclick="openDetail('P-006')">P-006</span></td>
+              <td><span class="badge badge-gray">M-009</span></td>
+              <td><span class="badge badge-teal">居服-Jubo</span></td>
+              <td>居服員行程規劃優化</td><td>Carol</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar"><div class="progress-fill warn" style="width:70%"></div></div><span style="font-size:11px;color:#6b7280">70%</span></div></td>
+              <td style="white-space:nowrap">2026/06/30</td>
+              <td><span class="badge badge-yellow">🟡 風險</span></td>
+              <td><span class="badge badge-blue">進行中</span></td>
+              <td style="font-size:12px;color:#6b7280;max-width:180px">地圖 API 費用評估中，6 月底目標不變</td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">P-007</span></td>
+              <td><span class="badge badge-gray">M-014</span></td>
+              <td><span class="badge badge-blue">住宿-智齡</span></td>
+              <td>護理記錄動態表單</td><td>Bob</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar"><div class="progress-fill done" style="width:100%"></div></div><span style="font-size:11px;color:#6b7280">100%</span></div></td>
+              <td style="white-space:nowrap">2026/02/15</td>
+              <td><span class="badge badge-green">✅ 完成</span></td>
+              <td><span class="badge badge-green">已完成</span></td>
+              <td style="font-size:12px;color:#6b7280;max-width:180px">已於 2/15 上線</td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">P-008</span></td>
+              <td><span class="badge badge-gray">M-018</span></td>
+              <td><span class="badge badge-purple">日照-Jubo</span></td>
+              <td>補助核銷報表</td><td>Carol</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar"><div class="progress-fill done" style="width:100%"></div></div><span style="font-size:11px;color:#6b7280">100%</span></div></td>
+              <td style="white-space:nowrap">2026/03/01</td>
+              <td><span class="badge badge-green">✅ 完成</span></td>
+              <td><span class="badge badge-green">已完成</span></td>
+              <td style="font-size:12px;color:#6b7280;max-width:180px">已上線，延 7 天</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════ 研發池 ══════════════ -->
+    <div class="screen" id="screen-dev">
+      <div class="filter-row">
+        <select class="filter-select"><option>所有項目</option><option>P-001 評鑑專區 v2</option><option>P-002 排班系統優化</option><option>P-004 住民飲食記錄</option><option>P-005 家屬 App</option><option>P-006 居服員行程</option></select>
+        <select class="filter-select"><option>所有 PM</option><option>Alice</option><option>Eve</option><option>Bob</option><option>Carol</option></select>
+        <select class="filter-select"><option>最近 4 週</option><option>最近 8 週</option><option>全部</option></select>
+        <select class="filter-select"><option>所有狀態</option><option>🟢 正常</option><option>🟡 風險</option><option>🔴 延誤</option></select>
+      </div>
+      <div class="full-card">
+        <div class="section-header">週次：2026/04/21（本週）</div>
+        <table>
+          <thead><tr><th>P-ID</th><th>項目</th><th>PM</th><th>完成%</th><th>狀態</th><th>本週進展</th><th>下週計畫</th><th>障礙 / 需協助</th><th>需決策？</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="pid-link" onclick="openDetail('P-001')">P-001</span></td>
+              <td>評鑑專區 v2</td><td>Alice</td><td>60%</td>
+              <td><span class="badge badge-green">🟢 正常</span></td>
+              <td>批次匯入功能完成初版</td>
+              <td>進入整合測試</td>
+              <td>—</td>
+              <td><span class="badge badge-gray">否</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link" onclick="openDetail('P-002')">P-002</span></td>
+              <td>排班系統優化</td><td>Eve</td><td>92%</td>
+              <td><span class="badge badge-red">🔴 延誤</span></td>
+              <td>修復 3 個 edge case，剩 2 個</td>
+              <td>完成修復 + UAT 回歸測試</td>
+              <td style="color:#ef4444">是否需延後上線？</td>
+              <td><span class="badge badge-red">待回覆</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">P-004</span></td>
+              <td>住民飲食記錄客製化</td><td>Bob</td><td>40%</td>
+              <td><span class="badge badge-green">🟢 正常</span></td>
+              <td>欄位設定介面完成</td>
+              <td>開始資料匯出功能</td>
+              <td>—</td>
+              <td><span class="badge badge-gray">否</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link" onclick="openDetail('P-005')">P-005</span></td>
+              <td>家屬 App 長者狀況</td><td>Eve</td><td>30%</td>
+              <td><span class="badge badge-yellow">🟡 風險</span></td>
+              <td>iOS UI 設計稿確認</td>
+              <td>開始 iOS 開發</td>
+              <td style="color:#f59e0b">需 iOS 工程師，目前排隊中</td>
+              <td><span class="badge badge-yellow">待回覆</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link" onclick="openDetail('P-006')">P-006</span></td>
+              <td>居服員行程規劃優化</td><td>Carol</td><td>70%</td>
+              <td><span class="badge badge-yellow">🟡 風險</span></td>
+              <td>路徑演算法初版完成</td>
+              <td>地圖 API 費用評估後決定方向</td>
+              <td style="color:#f59e0b">地圖 API 費用超預算 3 倍</td>
+              <td><span class="badge badge-yellow">待回覆</span></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="section-header">週次：2026/04/14</div>
+        <table>
+          <thead><tr><th>P-ID</th><th>項目</th><th>PM</th><th>完成%</th><th>狀態</th><th>本週進展</th><th>下週計畫</th><th>障礙</th><th>需決策？</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="pid-link">P-001</span></td>
+              <td>評鑑專區 v2</td><td>Alice</td><td>55%</td>
+              <td><span class="badge badge-green">🟢 正常</span></td>
+              <td>60% 里程碑準時達成</td><td>批次匯入開發</td><td>—</td>
+              <td><span class="badge badge-gray">否</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">P-002</span></td>
+              <td>排班系統優化</td><td>Eve</td><td>88%</td>
+              <td><span class="badge badge-red">🔴 延誤</span></td>
+              <td>排班衝突仍有 5 個 edge case</td><td>繼續修復</td>
+              <td>需資深工程師加入</td>
+              <td><span class="badge badge-red">待回覆</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">P-004</span></td>
+              <td>住民飲食記錄客製化</td><td>Bob</td><td>32%</td>
+              <td><span class="badge badge-green">🟢 正常</span></td>
+              <td>後端 API 完成</td><td>前端介面開發</td><td>—</td>
+              <td><span class="badge badge-gray">否</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">P-006</span></td>
+              <td>居服員行程規劃優化</td><td>Carol</td><td>60%</td>
+              <td><span class="badge badge-green">🟢 正常</span></td>
+              <td>排程演算法 MVP 完成</td><td>整合地圖 API</td><td>—</td>
+              <td><span class="badge badge-gray">否</span></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="section-header">週次：2026/04/07</div>
+        <table>
+          <thead><tr><th>P-ID</th><th>項目</th><th>PM</th><th>完成%</th><th>狀態</th><th>本週進展</th><th>下週計畫</th><th>障礙</th><th>需決策？</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="pid-link">P-001</span></td>
+              <td>評鑑專區 v2</td><td>Alice</td><td>50%</td>
+              <td><span class="badge badge-green">🟢 正常</span></td>
+              <td>電子館區主要邏輯完成</td><td>批次匯入開發</td><td>—</td>
+              <td><span class="badge badge-gray">否</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">P-002</span></td>
+              <td>排班系統優化</td><td>Eve</td><td>85%</td>
+              <td><span class="badge badge-yellow">🟡 風險</span></td>
+              <td>UAT 發現排班衝突邏輯錯誤</td><td>修復邏輯並回測</td>
+              <td>邏輯複雜，可能延 1 週</td>
+              <td><span class="badge badge-gray">否</span></td>
+            </tr>
+            <tr>
+              <td><span class="pid-link">P-005</span></td>
+              <td>家屬 App 長者狀況</td><td>Eve</td><td>20%</td>
+              <td><span class="badge badge-green">🟢 正常</span></td>
+              <td>需求確認完成，開始設計</td><td>UI 設計稿</td><td>—</td>
+              <td><span class="badge badge-gray">否</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════ 管理介面 ══════════════ -->
+    <div class="screen" id="screen-admin">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="full-card">
+          <div class="card-header"><div class="card-title">產品線</div><button class="btn btn-primary" style="padding:5px 12px;font-size:12px">+ 新增</button></div>
+          <table>
+            <thead><tr><th>名稱</th><th>縮寫</th><th>顏色</th><th>狀態</th></tr></thead>
+            <tbody>
+              <tr><td>住宿-智齡</td><td>ZL</td><td><span class="badge badge-blue">藍</span></td><td><span class="badge badge-green">啟用</span></td></tr>
+              <tr><td>日照-Jubo</td><td>JB-D</td><td><span class="badge badge-purple">紫</span></td><td><span class="badge badge-green">啟用</span></td></tr>
+              <tr><td>居服-Jubo</td><td>JB-H</td><td><span class="badge badge-teal">青</span></td><td><span class="badge badge-green">啟用</span></td></tr>
+              <tr><td>居服-i照護</td><td>iC-H</td><td><span class="badge badge-orange">橘</span></td><td><span class="badge badge-green">啟用</span></td></tr>
+              <tr><td>i照護</td><td>iC</td><td><span class="badge badge-gray">灰</span></td><td><span class="badge badge-gray">停用</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="full-card">
+          <div class="card-header"><div class="card-title">PM 清單</div><button class="btn btn-primary" style="padding:5px 12px;font-size:12px">+ 新增</button></div>
+          <table>
+            <thead><tr><th>姓名</th><th>負責產品線</th><th>進行中項目</th></tr></thead>
+            <tbody>
+              <tr><td>Alice</td><td><span class="badge badge-blue">住宿-智齡</span></td><td>2</td></tr>
+              <tr><td>Eve</td><td><span class="badge badge-purple">日照-Jubo</span></td><td>2</td></tr>
+              <tr><td>Bob</td><td><span class="badge badge-blue">住宿-智齡</span></td><td>1</td></tr>
+              <tr><td>Carol</td><td><span class="badge badge-teal">居服-Jubo</span></td><td>1</td></tr>
+              <tr><td>David</td><td><span class="badge badge-orange">居服-i照護</span></td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="full-card">
+          <div class="card-header"><div class="card-title">使用者管理</div><button class="btn btn-primary" style="padding:5px 12px;font-size:12px">+ 邀請</button></div>
+          <table>
+            <thead><tr><th>姓名</th><th>Email</th><th>角色</th><th>最後登入</th></tr></thead>
+            <tbody>
+              <tr><td>Jessy Kang</td><td>jessy@zilgo.com</td><td><span class="badge badge-purple">Admin</span></td><td>今天</td></tr>
+              <tr><td>Alice</td><td>alice@zilgo.com</td><td><span class="badge badge-blue">PM</span></td><td>今天</td></tr>
+              <tr><td>Eve</td><td>eve@zilgo.com</td><td><span class="badge badge-blue">PM</span></td><td>今天</td></tr>
+              <tr><td>Bob</td><td>bob@zilgo.com</td><td><span class="badge badge-blue">PM</span></td><td>昨天</td></tr>
+              <tr><td>Carol</td><td>carol@zilgo.com</td><td><span class="badge badge-blue">PM</span></td><td>昨天</td></tr>
+              <tr><td>王小明</td><td>ming@zilgo.com</td><td><span class="badge badge-gray">CS</span></td><td>3 天前</td></tr>
+              <tr><td>陳大華</td><td>dahua@zilgo.com</td><td><span class="badge badge-gray">CS</span></td><td>2 天前</td></tr>
+              <tr><td>林美麗</td><td>meili@zilgo.com</td><td><span class="badge badge-gray">CS</span></td><td>5 天前</td></tr>
+              <tr><td>陳執行長</td><td>ceo@zilgo.com</td><td><span class="badge badge-yellow">高層</span></td><td>1 天前</td></tr>
+              <tr><td>林技術長</td><td>cto@zilgo.com</td><td><span class="badge badge-yellow">高層</span></td><td>4 天前</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="full-card">
+          <div class="card-header"><div class="card-title">下拉選單設定</div></div>
+          <table>
+            <thead><tr><th>欄位名稱</th><th>模組</th><th>選項數</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>客戶端優先級</td><td>需求池</td><td>4</td><td><span class="pid-link">編輯</span></td></tr>
+              <tr><td>提交狀態</td><td>需求池</td><td>2</td><td><span class="pid-link">編輯</span></td></tr>
+              <tr><td>處理結果</td><td>規劃池</td><td>5</td><td><span class="pid-link">編輯</span></td></tr>
+              <tr><td>項目狀態</td><td>規劃池</td><td>6</td><td><span class="pid-link">編輯</span></td></tr>
+              <tr><td>風險旗標</td><td>規劃池 / 研發池</td><td>4</td><td><span class="pid-link">編輯</span></td></tr>
+              <tr><td>決策狀態</td><td>研發池</td><td>3</td><td><span class="pid-link">編輯</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Detail Panel -->
+<div class="overlay" id="overlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detail-panel">
+  <div class="detail-header">
+    <div>
+      <div style="font-size:11px;color:#6b7280;margin-bottom:3px" id="detail-pid"></div>
+      <div style="font-size:15px;font-weight:600;color:#1a1a2e" id="detail-name"></div>
+    </div>
+    <div class="detail-close" onclick="closeDetail()">✕</div>
+  </div>
+  <div class="detail-body" id="detail-body"></div>
+</div>
+
+<script>
+const screenConfig = {
+  dashboard: { title: 'Dashboard', actions: '' },
+  demand:    { title: '需求池',    actions: '<button class="btn btn-primary">+ 新增需求</button>' },
+  planning:  { title: '規劃池',    actions: '<button class="btn btn-primary">+ 新增項目</button>' },
+  dev:       { title: '研發池',    actions: '<button class="btn btn-primary">+ 填寫本週進度</button>' },
+  admin:     { title: '管理介面',  actions: '' },
+};
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const idx = Object.keys(screenConfig).indexOf(name);
+  document.querySelectorAll('.nav-item')[idx].classList.add('active');
+  document.getElementById('topbar-title').textContent = screenConfig[name].title;
+  document.getElementById('topbar-actions').innerHTML = screenConfig[name].actions;
+}
+
+const details = {
+  'P-001': {
+    pid: 'P-001 · 住宿-智齡 · Alice', name: '評鑑專區 v2',
+    body: `
+      <div class="detail-field"><div class="detail-label">對應市場需求</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+          <div class="detail-box">M-001 長庚醫院 · 王小明：「評鑑專區增加電子館區，希望可按機構分類、上傳、下載評鑑資料」</div>
+          <div class="detail-box">M-003 慈濟 · 林美麗：「評鑑資料電子化（按機構分類）」 <span class="badge badge-gray" style="margin-left:4px">合併處理</span></div>
+        </div>
+      </div>
+      <div class="detail-field"><div class="detail-label">功能簡述</div><div class="detail-value">電子館區、機構分類上下載、批次匯入</div></div>
+      <div class="detail-field"><div class="detail-label">優先級 / 處理結果</div><div class="detail-value"><span class="badge badge-red">P1-高</span> <span class="badge badge-blue">接受（含合併 M-003）</span></div></div>
+      <div class="detail-field"><div class="detail-label">里程碑</div>
+        <div class="milestone-grid">
+          <div class="milestone-box"><div class="milestone-pct">30%</div><div class="milestone-plan">計畫 05/01</div><div class="milestone-actual ok">實際 05/01 ✓</div></div>
+          <div class="milestone-box"><div class="milestone-pct">60%</div><div class="milestone-plan">計畫 07/01</div><div class="milestone-actual pending">進行中</div></div>
+          <div class="milestone-box"><div class="milestone-pct">90%</div><div class="milestone-plan">計畫 08/15</div><div class="milestone-actual pending">—</div></div>
+        </div>
+      </div>
+      <div class="detail-field"><div class="detail-label">預計上線日</div><div class="detail-value">2026/09/30</div></div>
+      <div class="detail-field"><div class="detail-label">本週狀態</div><div class="detail-value"><span class="badge badge-green">🟢 正常</span> · 批次匯入功能完成初版，進度 60%</div></div>
+      <div class="detail-field"><div class="detail-label">給市場的回覆</div><div class="detail-box">評鑑專區電子化已進行中，M-001 與 M-003 需求合併處理，預計 9 月底上線。</div></div>
+    `
+  },
+  'P-002': {
+    pid: 'P-002 · 日照-Jubo · Eve', name: '排班系統優化',
+    body: `
+      <div class="detail-field"><div class="detail-label">對應市場需求</div>
+        <div class="detail-box">M-002 北榮 · 陳大華：「排班系統不好用，排班常跟人事衝突，護理長手動排班每週 2hr」</div>
+      </div>
+      <div class="detail-field"><div class="detail-label">功能簡述</div><div class="detail-value">自動偵測人力衝突 / 人事資料同步</div></div>
+      <div class="detail-field"><div class="detail-label">優先級 / 處理結果</div><div class="detail-value"><span class="badge badge-red">P1-高</span> <span class="badge badge-blue">接受</span></div></div>
+      <div class="detail-field"><div class="detail-label">里程碑</div>
+        <div class="milestone-grid">
+          <div class="milestone-box"><div class="milestone-pct">30%</div><div class="milestone-plan">計畫 02/15</div><div class="milestone-actual ok">實際 02/15 ✓</div></div>
+          <div class="milestone-box"><div class="milestone-pct">60%</div><div class="milestone-plan">計畫 03/15</div><div class="milestone-actual late">實際 03/30 遲</div></div>
+          <div class="milestone-box"><div class="milestone-pct">90%</div><div class="milestone-plan">計畫 04/15</div><div class="milestone-actual late">實際 04/30 遲</div></div>
+        </div>
+      </div>
+      <div class="detail-field"><div class="detail-label">預計上線日</div><div class="detail-value" style="color:#ef4444;font-weight:600">2026/05/30（已延誤 +15 天）</div></div>
+      <div class="detail-field"><div class="detail-label">本週狀態</div><div class="detail-value"><span class="badge badge-red">🔴 延誤</span> · 排班衝突邏輯仍有 2 個 edge case 待修</div></div>
+      <div class="detail-field"><div class="detail-label">⚠️ 決策待辦</div><div class="detail-box warn">是否延後上線？或先放寬 edge case 限制、後續 hotfix？<br><span style="font-size:11px;margin-top:4px;display:block">提出者：Eve · 2026/04/13 · 待回覆 11 天</span></div></div>
+      <div class="detail-field"><div class="detail-label">給市場的回覆</div><div class="detail-box">排班系統上線可能從 5/30 延後 1-2 週，UAT 發現邏輯錯誤修正中，確認後立即通知。</div></div>
+    `
+  },
+  'P-004': {
+    pid: 'P-004 · 住宿-智齡 · Bob', name: '住民飲食記錄客製化',
+    body: `
+      <div class="detail-field"><div class="detail-label">對應市場需求</div>
+        <div class="detail-box">M-004 馬偕醫院 · 張志偉：「住民飲食記錄欄位需客製化，現有欄位無法記錄特殊飲食需求」</div>
+      </div>
+      <div class="detail-field"><div class="detail-label">功能簡述</div><div class="detail-value">支援自訂欄位、飲食禁忌標記、匯出報表</div></div>
+      <div class="detail-field"><div class="detail-label">優先級</div><div class="detail-value"><span class="badge badge-yellow">P2-中</span></div></div>
+      <div class="detail-field"><div class="detail-label">里程碑</div>
+        <div class="milestone-grid">
+          <div class="milestone-box"><div class="milestone-pct">30%</div><div class="milestone-plan">計畫 04/30</div><div class="milestone-actual ok">實際 04/28 ✓</div></div>
+          <div class="milestone-box"><div class="milestone-pct">60%</div><div class="milestone-plan">計畫 05/30</div><div class="milestone-actual pending">進行中</div></div>
+          <div class="milestone-box"><div class="milestone-pct">90%</div><div class="milestone-plan">計畫 06/30</div><div class="milestone-actual pending">—</div></div>
+        </div>
+      </div>
+      <div class="detail-field"><div class="detail-label">預計上線日</div><div class="detail-value">2026/07/15</div></div>
+      <div class="detail-field"><div class="detail-label">本週狀態</div><div class="detail-value"><span class="badge badge-green">🟢 正常</span> · 欄位設定介面完成，進度 40%</div></div>
+      <div class="detail-field"><div class="detail-label">給市場的回覆</div><div class="detail-box">飲食記錄客製化功能開發中，預計 7 月中上線，屆時馬偕醫院可參與 UAT。</div></div>
+    `
+  },
+  'P-005': {
+    pid: 'P-005 · 日照-Jubo · Eve', name: '家屬 App 長者狀況查看',
+    body: `
+      <div class="detail-field"><div class="detail-label">對應市場需求</div>
+        <div class="detail-box">M-007 新光醫院 · 吳雅婷：「家屬反映無法即時掌握長者在日照中心的狀況，希望有 App 可查看」</div>
+      </div>
+      <div class="detail-field"><div class="detail-label">功能簡述</div><div class="detail-value">家屬 App（iOS/Android），查看長者每日活動、餐食、健康記錄</div></div>
+      <div class="detail-field"><div class="detail-label">優先級</div><div class="detail-value"><span class="badge badge-red">P1-高</span></div></div>
+      <div class="detail-field"><div class="detail-label">里程碑</div>
+        <div class="milestone-grid">
+          <div class="milestone-box"><div class="milestone-pct">30%</div><div class="milestone-plan">計畫 05/31</div><div class="milestone-actual pending">進行中</div></div>
+          <div class="milestone-box"><div class="milestone-pct">60%</div><div class="milestone-plan">計畫 06/30</div><div class="milestone-actual pending">—</div></div>
+          <div class="milestone-box"><div class="milestone-pct">90%</div><div class="milestone-plan">計畫 07/31</div><div class="milestone-actual pending">—</div></div>
+        </div>
+      </div>
+      <div class="detail-field"><div class="detail-label">預計上線日</div><div class="detail-value">2026/08/30</div></div>
+      <div class="detail-field"><div class="detail-label">⚠️ 風險說明</div><div class="detail-box warn">iOS 工程師排隊等待中，若未取得人力，30% 里程碑將延至 6 月。<br><span style="font-size:11px;margin-top:4px;display:block">提出者：Eve · 2026/04/15 · 待決策</span></div></div>
+      <div class="detail-field"><div class="detail-label">給市場的回覆</div><div class="detail-box">家屬 App 開發中，預計 8 月底上線，新光醫院將優先受邀 beta 測試。</div></div>
+    `
+  },
+  'P-006': {
+    pid: 'P-006 · 居服-Jubo · Carol', name: '居服員行程規劃優化',
+    body: `
+      <div class="detail-field"><div class="detail-label">對應市場需求</div>
+        <div class="detail-box">M-009 彰化基督教 · 蔡明宏：「居服員每天手動安排拜訪行程，來回時間浪費大，希望系統能自動規劃最佳路徑」</div>
+      </div>
+      <div class="detail-field"><div class="detail-label">功能簡述</div><div class="detail-value">智能行程排程、地圖路徑規劃、交通時間估算</div></div>
+      <div class="detail-field"><div class="detail-label">優先級</div><div class="detail-value"><span class="badge badge-yellow">P2-中</span></div></div>
+      <div class="detail-field"><div class="detail-label">里程碑</div>
+        <div class="milestone-grid">
+          <div class="milestone-box"><div class="milestone-pct">30%</div><div class="milestone-plan">計畫 03/31</div><div class="milestone-actual ok">實際 03/28 ✓</div></div>
+          <div class="milestone-box"><div class="milestone-pct">60%</div><div class="milestone-plan">計畫 04/30</div><div class="milestone-actual ok">實際 04/26 ✓</div></div>
+          <div class="milestone-box"><div class="milestone-pct">90%</div><div class="milestone-plan">計畫 06/15</div><div class="milestone-actual pending">進行中</div></div>
+        </div>
+      </div>
+      <div class="detail-field"><div class="detail-label">預計上線日</div><div class="detail-value">2026/06/30</div></div>
+      <div class="detail-field"><div class="detail-label">⚠️ 風險說明</div><div class="detail-box warn">Google Maps API 費用超出原預算 3 倍，正在評估換用 OpenStreetMap 或調整呼叫頻率。<br><span style="font-size:11px;margin-top:4px;display:block">提出者：Carol · 2026/04/20 · 待決策</span></div></div>
+      <div class="detail-field"><div class="detail-label">給市場的回覆</div><div class="detail-box">居服員行程優化功能預計 6 月底上線，彰化基督教將列入優先推廣名單。</div></div>
+    `
+  },
+  'P-009': {
+    pid: 'P-009 · 住宿-智齡 · Alice', name: '首頁公告 Banner v2',
+    body: `
+      <div class="detail-field"><div class="detail-label">對應市場需求</div>
+        <div class="detail-box">M-022：多家機構反映公告不夠醒目，希望首頁有更大的輪播 Banner 且支援圖片上傳</div>
+      </div>
+      <div class="detail-field"><div class="detail-label">功能簡述</div><div class="detail-value">輪播 Banner、圖片上傳、排程發布</div></div>
+      <div class="detail-field"><div class="detail-label">優先級</div><div class="detail-value"><span class="badge badge-yellow">P2-中</span></div></div>
+      <div class="detail-field"><div class="detail-label">預計上線日</div><div class="detail-value">2026/05/12（本週）</div></div>
+      <div class="detail-field"><div class="detail-label">本週狀態</div><div class="detail-value"><span class="badge badge-green">🟢 準時</span> · 完成 95%，等待最終 QA</div></div>
+      <div class="detail-field"><div class="detail-label">給市場的回覆</div><div class="detail-box">首頁公告 Banner 升級版本週上線，各機構可立即使用圖片上傳功能。</div></div>
+    `
+  }
+};
+
+function openDetail(pid) {
+  const d = details[pid];
+  if (!d) return;
+  document.getElementById('detail-pid').textContent = d.pid;
+  document.getElementById('detail-name').textContent = d.name;
+  document.getElementById('detail-body').innerHTML = d.body;
+  document.getElementById('detail-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+
+function openDemandDetail(mid) {
+  // simplified demand detail
+  const map = {
+    'M-001': { pid: 'M-001 · 長庚醫院 · 王小明', name: '評鑑專區增加電子館區',
+      body: `<div class="detail-field"><div class="detail-label">需求描述</div><div class="detail-value">希望可按機構分類、上傳、下載評鑑資料</div></div>
+             <div class="detail-field"><div class="detail-label">客戶痛點</div><div class="detail-value">評鑑資料紙本散落，準備耗時</div></div>
+             <div class="detail-field"><div class="detail-label">預期效益</div><div class="detail-value">提高評鑑通過率，年省 30 萬+</div></div>
+             <div class="detail-field"><div class="detail-label">客戶期望日</div><div class="detail-value">2026/09/30</div></div>
+             <div class="detail-field"><div class="detail-label">對應規劃項目</div><div class="detail-value"><span class="pid-link" onclick="openDetail('P-001')">P-001 評鑑專區 v2（含 M-003 合併）</span></div></div>` }
+  };
+  const d = map[mid];
+  if (!d) return;
+  document.getElementById('detail-pid').textContent = d.pid;
+  document.getElementById('detail-name').textContent = d.name;
+  document.getElementById('detail-body').innerHTML = d.body;
+  document.getElementById('detail-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closeDetail() {
+  document.getElementById('detail-panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+showScreen('dashboard');
+</script>
+</body>
+</html>
